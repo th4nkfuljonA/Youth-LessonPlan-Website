@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test N8N Webhook</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #1a0f0a;
+            color: #e8dcc6;
+        }
+        .container {
+            background: rgba(45, 24, 16, 0.8);
+            padding: 30px;
+            border-radius: 10px;
+            border: 1px solid rgba(107, 68, 35, 0.3);
+        }
+        h1 { color: #d4a574; }
+        button {
+            background: #6b4423;
+            color: #d4a574;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        button:hover { background: #8b5a3c; }
+        pre {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            background: rgba(26, 15, 10, 0.6);
+        }
+        .success { border-left: 4px solid #10b981; }
+        .error { border-left: 4px solid #ef4444; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Test N8N Webhook</h1>
+        <p>Use this page to test the N8N webhook endpoint before setting up your workflow.</p>
+        
+        <h2>Webhook URL:</h2>
+        <pre>http://localhost:8000/api/webhook/n8n</pre>
+        
+        <h2>Test Data:</h2>
+        <pre id="testData">{
+  "title": "Test Lesson Plan",
+  "date": "2024-01-15",
+  "summary": "This is a test lesson plan summary from the webhook.",
+  "image": "https://via.placeholder.com/400x300",
+  "googleDoc": "https://docs.google.com/document/d/test",
+  "googleSheet": "https://docs.google.com/spreadsheets/d/test"
+}</pre>
+        
+        <button onclick="testWebhook()">🚀 Send Test Webhook</button>
+        <button onclick="testMinimal()">📝 Test Minimal Data</button>
+        <button onclick="testInvalid()">❌ Test Invalid Data</button>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function testWebhook() {
+            const testData = {
+                title: "Test Lesson Plan",
+                date: "2024-01-15",
+                summary: "This is a test lesson plan summary from the webhook.",
+                image: "https://via.placeholder.com/400x300",
+                googleDoc: "https://docs.google.com/document/d/test",
+                googleSheet: "https://docs.google.com/spreadsheets/d/test"
+            };
+            
+            await sendWebhook(testData);
+        }
+        
+        async function testMinimal() {
+            const testData = {
+                title: "Minimal Test Lesson"
+            };
+            
+            await sendWebhook(testData);
+        }
+        
+        async function testInvalid() {
+            const testData = {
+                date: "2024-01-15"
+                // Missing required 'title' field
+            };
+            
+            await sendWebhook(testData);
+        }
+        
+        async function sendWebhook(data) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<p>⏳ Sending webhook...</p>';
+            
+            try {
+                const response = await fetch('http://localhost:8000/api/webhook/n8n', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok && result.success) {
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `
+                        <h3>✅ Success!</h3>
+                        <pre>${JSON.stringify(result, null, 2)}</pre>
+                        <p>Check the main website to see the lesson plan appear!</p>
+                    `;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `
+                        <h3>❌ Error (${response.status})</h3>
+                        <pre>${JSON.stringify(result, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `
+                    <h3>❌ Connection Error</h3>
+                    <p>${error.message}</p>
+                    <p>Make sure the server is running on http://localhost:8000</p>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
